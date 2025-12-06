@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="description" content="Track your placement journey, applications, and goals">
+    <title>Placement Tracker - Your Success Dashboard</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIlBsYWNlbWVudCBUcmFja2VyIiwKICAic2hvcnRfbmFtZSI6ICJQbGFjZW1lbnRzIiwKICAic3RhcnRfdXJsIjogIi8iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNmZmZmZmYiLAogICJ0aGVtZV9jb2xvciI6ICIjNGY0NmU1IiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sLCUzQ3N2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMDAgMTAwJyUzRSUzQ3JlY3Qgd2lkdGg9JzEwMCcgaGVpZ2h0PScxMDAnIGZpbGw9JyUyMzRmNDZlNScvJTNFJTNDdGV4dCB4PScyNScgeT0nNzAnIGZvbnQtc2l6ZT0nNjAnIGZpbGw9J3doaXRlJyUzRVAlM0MvdGV4dCUzRSUzQy9zdmclM0UiLAogICAgICAic2l6ZXMiOiAiMTkyeDE5MiIsCiAgICAgICJ0eXBlIjogImltYWdlL3N2Zyt4bWwiCiAgICB9LAogICAgewogICAgICAic3JjIjogImRhdGE6aW1hZ2Uvc3ZnK3htbCwlM0NzdmcgeG1sbnM9J2h0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnJyB2aWV3Qm94PScwIDAgMTAwIDEwMCclM0UlM0NyZWN0IHdpZHRoPScxMDAnIGhlaWdodD0nMTAwJyBmaWxsPSclMjM0ZjQ2ZTUnLyUzRSUzQ3RleHQgeD0nMjUnIHk9JzcwJyBmb250LXNpemU9JzYwJyBmaWxsPSd3aGl0ZSclM0VQJTNDL3RleHQlM0UlM0Mvc3ZnJTNFIiwKICAgICAgInNpemVzIjogIjUxMng1MTIiLAogICAgICAidHlwZSI6ICJpbWFnZS9zdmcreG1sIgogICAgfQogIF0KfQ==">
+    
+    <!-- Apple Touch Icon -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%234f46e5'/%3E%3Ctext x='25' y='70' font-size='60' fill='white'%3EP%3C/text%3E%3C/svg%3E">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        .line-clamp-2 {
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: currentColor;
+            cursor: pointer;
+        }
+        input[type="range"]::-moz-range-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: currentColor;
+            cursor: pointer;
+            border: none;
+        }
+        @media (display-mode: standalone) {
+            body {
+                padding-top: env(safe-area-inset-top);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100">
+    <div id="app"></div>
+
+    <script>
+        // Service Worker Registration for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:text/javascript;base64,c2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJywgZnVuY3Rpb24oZXZlbnQpIHsKICBzZWxmLnNraXBXYWl0aW5nKCk7Cn0pOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdmZXRjaCcsIGZ1bmN0aW9uKGV2ZW50KSB7CiAgZXZlbnQucmVzcG9uZFdpdGgoZmV0Y2goZXZlbnQucmVxdWVzdCkpOwp9KTs=')
+                .then(reg => console.log('Service Worker registered'))
+                .catch(err => console.log('Service Worker registration failed'));
+        }
+
+        // App State
+        const state = {
+            activeTab: 'vision',
+            goals: [
+                { id: 1, category: 'placement', text: 'Get placed in a top company', progress: 0 },
+                { id: 2, category: 'learning', text: 'Master DSA fundamentals', progress: 30 },
+                { id: 3, category: 'income', text: 'Start earning side income', progress: 10 }
+            ],
+            dailyTasks: [],
+            applications: [],
+            resources: [],
+            dailyNotes: { today: '', tomorrow: '', reflection: '' },
+            showResourceModal: false,
+            editingApp: null,
+            lastSynced: null
+        };
+
+        const todayDate = new Date().toISOString().split('T')[0];
+
+        // LocalStorage Functions (Cloud sync simulation)
+        function saveToStorage() {
+            localStorage.setItem('placementTracker', JSON.stringify({
+                goals: state.goals,
+                dailyTasks: state.dailyTasks,
+                applications: state.applications,
+                resources: state.resources,
+                dailyNotes: state.dailyNotes
+            }));
+            state.lastSynced = new Date();
+        }
+
+        function loadFromStorage() {
+            const data = localStorage.getItem('placementTracker');
+            if (data) {
+                const parsed = JSON.parse(data);
+                state.goals = parsed.goals || state.goals;
+                state.dailyTasks = parsed.dailyTasks || [];
+                state.applications = parsed.applications || [];
+                state.resources = parsed.resources || [];
+                state.dailyNotes = parsed.dailyNotes || state.dailyNotes;
+                state.lastSynced = new Date();
+            }
+        }
+
+        // Utility Functions
+        function isDeadlineSoon(deadline) {
+            const days = Math.ceil((new Date(deadline) - new Date(todayDate)) / (1000 * 60 * 60 * 24));
+            return days <= 3 && days >= 0;
+        }
+
+        function isOverdue(deadline) {
+            return new Date(deadline) < new Date(todayDate);
+        }
+
+        // Icons (Lucide-style SVG)
+        const icons = {
+            target: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>',
+            check: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+            circle: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle></svg>',
+            briefcase: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>',
+            book: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>',
+            file: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>',
+            calendar: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
+            plus: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
+            trash: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
+            edit: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>',
+            bell: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
+            x: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
+            cloud: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>',
+            dollar: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>'
+        };
+
+        // Render Functions
+        function render() {
+            const app = document.getElementById('app');
+            const completedToday = state.dailyTasks.filter(t => t.done && t.date === todayDate).length;
+            const totalToday = state.dailyTasks.filter(t => t.date === todayDate).length;
+            
+            app.innerHTML = `
+                <div class="min-h-screen p-4 md:p-6">
+                    <div class="max-w-7xl mx-auto">
+                        <!-- Header -->
+                        <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8 mb-6">
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                                <div>
+                                    <h1 class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
+                                        Your Success Dashboard 🚀
+                                    </h1>
+                                    <p class="text-gray-600">Track placements, learning, and achieve financial independence</p>
+                                </div>
+                                <div class="flex flex-col gap-2">
+                                    <div class="flex items-center gap-2 text-sm text-gray-500">
+                                        ${icons.calendar}
+                                        ${new Date().toLocaleDateString('en-IN', { weekday: 'long', month: 'long', day: 'numeric' })}
+                                    </div>
+                                    <div class="flex items-center gap-2 text-xs text-green-600">
+                                        ${icons.cloud}
+                                        <span>Auto-saved ${state.lastSynced ? new Date(state.lastSynced).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'now'}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Install PWA Button -->
+                            <div id="installBanner" class="hidden bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl p-4 mb-6">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex items-start gap-3">
+                                        ${icons.cloud}
+                                        <div class="text-sm">
+                                            <p class="font-semibold text-green-900 mb-1">📱 Install as App!</p>
+                                            <p class="text-green-700">Add to home screen for quick access</p>
+                                        </div>
+                                    </div>
+                                    <button onclick="installApp()" class="px-4 py-2 bg-green-600 text-white rounded-lg font-semibold whitespace-nowrap">
+                                        Install
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Progress Summary -->
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+                                <div class="bg-gradient-to-br from-indigo-500 to-indigo-600 p-4 rounded-xl text-white">
+                                    <div class="font-semibold text-sm mb-1">Today's Tasks</div>
+                                    <div class="text-2xl md:text-3xl font-bold">${completedToday}/${totalToday}</div>
+                                    <div class="text-xs opacity-90 mt-1">Keep going! 💪</div>
+                                </div>
+                                <div class="bg-gradient-to-br from-purple-500 to-purple-600 p-4 rounded-xl text-white">
+                                    <div class="font-semibold text-sm mb-1">Applications</div>
+                                    <div class="text-2xl md:text-3xl font-bold">${state.applications.length}</div>
+                                    <div class="text-xs opacity-90 mt-1">Active tracking</div>
+                                </div>
+                                <div class="bg-gradient-to-br from-pink-500 to-pink-600 p-4 rounded-xl text-white">
+                                    <div class="font-semibold text-sm mb-1">Urgent</div>
+                                    <div class="text-2xl md:text-3xl font-bold">
+                                        ${state.applications.filter(a => isDeadlineSoon(a.deadline)).length}
+                                    </div>
+                                    <div class="text-xs opacity-90 mt-1">Deadlines soon</div>
+                                </div>
+                                <div class="bg-gradient-to-br from-orange-500 to-orange-600 p-4 rounded-xl text-white">
+                                    <div class="font-semibold text-sm mb-1">Resources</div>
+                                    <div class="text-2xl md:text-3xl font-bold">${state.resources.length}</div>
+                                    <div class="text-xs opacity-90 mt-1">Files & links</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tabs -->
+                        <div class="flex gap-2 mb-6 overflow-x-auto pb-2">
+                            ${renderTabs()}
+                        </div>
+
+                        <!-- Tab Content -->
+                        <div id="tabContent">
+                            ${renderTabContent()}
+                        </div>
+                    </div>
+                </div>
+
+                ${state.showResourceModal ? renderResourceModal() : ''}
+            `;
+
+            attachEventListeners();
+        }
+
+        function renderTabs() {
+            const tabs = [
+                { id: 'vision', label: 'Vision', icon: 'target' },
+                { id: 'daily', label: 'Daily', icon: 'check' },
+                { id: 'applications', label: 'Applications', icon: 'briefcase' },
+                { id: 'notes', label: 'Notes', icon: 'file' },
+                { id: 'resources', label: 'Resources', icon: 'book' }
+            ];
+
+            return tabs.map(tab => `
+                <button
+                    onclick="switchTab('${tab.id}')"
+                    class="flex items-center gap-2 px-4 md:px-6 py-2 md:py-3 rounded-xl font-semibold transition-all whitespace-nowrap ${
+                        state.activeTab === tab.id
+                            ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg scale-105'
+                            : 'bg-white text-gray-600 hover:bg-gray-50'
+                    }">
+                    ${icons[tab.icon]}
+                    <span class="hidden sm:inline">${tab.label}</span>
+                </button>
+            `).join('');
+        }
+
+        function renderTabContent() {
+            switch(state.activeTab) {
+                case 'vision': return renderVisionBoard();
+                case 'daily': return renderDailyTasks();
+                case 'applications': return renderApplications();
+                case 'notes': return renderNotes();
+                case 'resources': return renderResources();
+                default: return '';
+            }
+        }
+
+        function renderVisionBoard() {
+            return `
+                <div class="space-y-6">
+                    <div class="bg-white rounded-2xl shadow-xl p-6">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-6">Your Big Picture Goals</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            ${state.goals.map(goal => `
+                                <div class="p-6 rounded-xl border-2 ${
+                                    goal.category === 'placement' ? 'border-indigo-200 bg-indigo-50' :
+                                    goal.category === 'learning' ? 'border-purple-200 bg-purple-50' : 
+                                    'border-pink-200 bg-pink-50'
+                                }">
+                                    <div class="w-12 h-12 rounded-full flex items-center justify-center mb-4 ${
+                                        goal.category === 'placement' ? 'bg-indigo-100 text-indigo-600' :
+                                        goal.category === 'learning' ? 'bg-purple-100 text-purple-600' : 
+                                        'bg-pink-100 text-pink-600'
+                                    }">
+                                        ${goal.category === 'placement' ? icons.briefcase :
+                                          goal.category === 'learning' ? icons.book : icons.dollar}
+                                    </div>
+                                    <h3 class="text-xl font-bold text-gray-800 mb-4">${goal.text}</h3>
+                                    <div class="mb-2">
+                                        <div class="flex justify-between text-sm mb-1">
+                                            <span class="text-gray-600">Progress</span>
+                                            <span class="font-bold text-gray-800">${goal.progress}%</span>
+                                        </div>
+                                        <input
+                                            type="range"
+                                            min="0"
+                                            max="100"
+                                            value="${goal.progress}"
+                                            onchange="updateGoalProgress(${goal.id}, this.value)"
+                                            class="w-full h-2 rounded-lg cursor-pointer"
+                                            style="background: linear-gradient(to right, ${
+                                                goal.category === 'placement' ? '#4f46e5' :
+                                                goal.category === 'learning' ? '#9333ea' : '#ec4899'
+                                            } ${goal.progress}%, #e5e7eb ${goal.progress}%)"
+                                        />
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl shadow-xl p-8 text-white text-center">
+                        ${icons.target}
+                        <h3 class="text-2xl font-bold mb-2 mt-4">You're Making Progress!</h3>
+                        <p class="text-indigo-100">Every small step counts. Stay consistent, stay focused, and success will follow. 🌟</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDailyTasks() {
+            const todayTasks = state.dailyTasks.filter(t => t.date === todayDate);
+            
+            return `
+                <div class="bg-white rounded-2xl shadow-xl p-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Today's Focus</h2>
+                    
+                    <div class="flex gap-2 mb-6">
+                        <input
+                            type="text"
+                            id="newTaskInput"
+                            placeholder="Add a task for today..."
+                            class="flex-1 px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-indigo-400"
+                            onkeypress="if(event.key === 'Enter') addTask()"
+                        />
+                        <button
+                            onclick="addTask()"
+                            class="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-semibold hover:shadow-lg transition-all">
+                            ${icons.plus}
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${todayTasks.length > 0 ? todayTasks.map(task => `
+                            <div class="flex items-center gap-3 p-4 rounded-xl border-2 transition-all ${
+                                task.done ? 'bg-green-50 border-green-300' : 'bg-gray-50 border-gray-200'
+                            }">
+                                <button onclick="toggleTask(${task.id})" class="${task.done ? 'text-green-600' : 'text-gray-400'}">
+                                    ${task.done ? icons.check : icons.circle}
+                                </button>
+                                <span class="flex-1 ${task.done ? 'line-through text-gray-500' : 'text-gray-800 font-medium'}">
+                                    ${task.text}
+                                </span>
+                                <button onclick="deleteTask(${task.id})" class="text-red-500 hover:text-red-700">
+                                    ${icons.trash}
+                                </button>
+                            </div>
+                        `).join('') : `
+                            <div class="text-center py-12 text-gray-400">
+                                <p>No tasks for today. Add some to get started!</p>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderApplications() {
+            const sorted = [...state.applications].sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+            
+            return `
+                <div class="bg-white rounded-2xl shadow-xl p-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Application Tracker</h2>
+                    
+                    <div class="bg-gradient-to-r from-indigo-50 to-purple-50 p-4 rounded-xl mb-6 border-2 border-indigo-100">
+                        <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
+                            <input type="text" id="appCompany" placeholder="Company" class="px-4 py-2 border-2 rounded-lg text-sm" />
+                            <select id="appType" class="px-4 py-2 border-2 rounded-lg text-sm">
+                                <option>On-Campus</option>
+                                <option>Off-Campus</option>
+                                <option>Internship</option>
+                            </select>
+                            <input type="date" id="appDeadline" class="px-4 py-2 border-2 rounded-lg text-sm" />
+                            <select id="appStatus" class="px-4 py-2 border-2 rounded-lg text-sm">
+                                <option>To Apply</option>
+                                <option>Applied</option>
+                                <option>OA Pending</option>
+                                <option>Interview</option>
+                                <option>Rejected</option>
+                                <option>Offer</option>
+                            </select>
+                            <label class="flex items-center gap-2 px-4 py-2 border-2 rounded-lg bg-white">
+                                <input type="checkbox" id="appReminder" checked class="w-4 h-4" />
+                                ${icons.bell}
+                            </label>
+                            <button onclick="addApplication()" class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-semibold">
+                                ${icons.plus}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${sorted.map(app => `
+                            <div class="p-4 rounded-xl border-2 ${
+                                isOverdue(app.deadline) ? 'bg-red-50 border-red-300' :
+                                isDeadlineSoon(app.deadline) ? 'bg-yellow-50 border-yellow-300' :
+                                'bg-gray-50 border-gray-200'
+                            }">
+                                <div class="flex flex-col md:flex-row md:items-center gap-3">
+                                    <div class="flex-1">
+                                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                                            <h3 class="text-lg font-bold text-gray-800">${app.company}</h3>
+                                            <span class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-semibold">
+                                                ${app.type}
+                                            </span>
+                                            <span class="px-3 py-1 rounded-full text-xs font-semibold ${
+                                                app.status === 'Offer' ? 'bg-green-100 text-green-700' :
+                                                app.status === 'Rejected' ? 'bg-red-100 text-red-700' :
+                                                app.status === 'Interview' ? 'bg-purple-100 text-purple-700' :
+                                                'bg-gray-100 text-gray-700'
+                                            }">
+                                                ${app.status}
+                                            </span>
+                                            ${app.reminder ? icons.bell : ''}
+                                        </div>
+                                        <div class="text-sm text-gray-600">
+                                            ${icons.calendar}
+                                            Deadline: ${new Date(app.deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                            ${isDeadlineSoon(app.deadline) && !isOverdue(app.deadline) ? '<span class="ml-2 text-yellow-600 font-semibold">⚠️ Soon!</span>' : ''}
+                                            ${isOverdue(app.deadline) ? '<span class="ml-2 text-red-600 font-semibold">🚨 Overdue!</span>' : ''}
+                                        </div>
+                                        ${app.notes ? `<div class="text-sm text-gray-500 italic mt-1">${app.notes}</div>` : ''}
+                                    </div>
+                                    <button onclick="deleteApplication(${app.id})" class="text-red-500 hover:text-red-700">
+                                        ${icons.trash}
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderNotes() {
+            return `
+                <div class="bg-white rounded-2xl shadow-xl p-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Daily Reflections</h2>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">📝 What I did today</label>
+                            <textarea
+                                id="notesToday"
+                                placeholder="List your accomplishments, tasks completed, problems solved..."
+                                class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-indigo-400 resize-none"
+                                rows="4"
+                                onchange="updateNotes('today', this.value)"
+                            >${state.dailyNotes.today}</textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">🎯 What I'll do tomorrow</label>
+                            <textarea
+                                id="notesTomorrow"
+                                placeholder="Plan your tasks, set priorities, prepare for interviews..."
+                                class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-indigo-400 resize-none"
+                                rows="4"
+                                onchange="updateNotes('tomorrow', this.value)"
+                            >${state.dailyNotes.tomorrow}</textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">💭 Thoughts & Learnings</label>
+                            <textarea
+                                id="notesReflection"
+                                placeholder="What did you learn? Any challenges? How are you feeling?"
+                                class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-indigo-400 resize-none"
+                                rows="4"
+                                onchange="updateNotes('reflection', this.value)"
+                            >${state.dailyNotes.reflection}</textarea>
+                        </div>
+
+                        <div class="bg-gradient-to-r from-indigo-50 to-purple-50 p-4 rounded-xl border-2 border-indigo-100">
+                            <p class="text-sm text-gray-700">
+                                <strong>💡 Tip:</strong> Daily reflection helps track progress and identify patterns. Review this weekly to see how far you've come!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderResources() {
+            return `
+                <div class="bg-white rounded-2xl shadow-xl p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Resources & Files</h2>
+                        <button
+                            onclick="openResourceModal()"
+                            class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-semibold hover:shadow-lg transition-all flex items-center gap-2">
+                            ${icons.plus} Add Resource
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${state.resources.map(resource => `
+                            <div class="p-4 border-2 border-gray-200 rounded-xl hover:border-indigo-300 transition-all">
+                                <div class="flex items-start gap-3">
+                                    <div class="p-2 rounded-lg ${
+                                        resource.type === 'pdf' ? 'bg-red-100 text-red-600' :
+                                        resource.type === 'video' ? 'bg-purple-100 text-purple-600' :
+                                        resource.type === 'image' ? 'bg-green-100 text-green-600' :
+                                        'bg-blue-100 text-blue-600'
+                                    }">
+                                        ${icons.file}
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <h3 class="font-semibold text-gray-800 truncate">${resource.name}</h3>
+                                        ${resource.url ? `<a href="${resource.url}" target="_blank" class="text-xs text-indigo-600 hover:underline truncate block">${resource.url}</a>` : ''}
+                                        ${resource.deadline ? `<p class="text-xs mt-1 ${isOverdue(resource.deadline) ? 'text-red-600 font-semibold' : 'text-gray-500'}">
+                                            Due: ${new Date(resource.deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                                        </p>` : ''}
+                                        ${resource.notes ? `<p class="text-xs text-gray-500 mt-1 line-clamp-2">${resource.notes}</p>` : ''}
+                                    </div>
+                                    <button onclick="deleteResource(${resource.id})" class="text-red-500 hover:text-red-700 flex-shrink-0">
+                                        ${icons.trash}
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    ${state.resources.length === 0 ? `
+                        <div class="text-center py-12 text-gray-400">
+                            ${icons.book}
+                            <p class="mt-3">No resources yet. Add PDFs, videos, or links to track!</p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function renderResourceModal() {
+            return `
+                <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                    <div class="bg-white rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-bold text-gray-800">Add New Resource</h3>
+                            <button onclick="closeResourceModal()" class="text-gray-400 hover:text-gray-600">
+                                ${icons.x}
+                            </button>
+                        </div>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Name</label>
+                                <input type="text" id="resourceName" placeholder="e.g., DSA Notes, ML Tutorial" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-indigo-400" />
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Type</label>
+                                <select id="resourceType" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-indigo-400">
+                                    <option value="pdf">PDF</option>
+                                    <option value="video">Video</option>
+                                    <option value="image">Image</option>
+                                    <option value="link">Link</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">URL (Optional)</label>
+                                <input type="url" id="resourceUrl" placeholder="https://..." class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-indigo-400" />
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Deadline (Optional)</label>
+                                <input type="date" id="resourceDeadline" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-indigo-400" />
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Notes (Optional)</label>
+                                <textarea id="resourceNotes" placeholder="Add any notes or reminders..." class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-indigo-400 resize-none" rows="3"></textarea>
+                            </div>
+
+                            <button onclick="addResource()" class="w-full px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-semibold hover:shadow-lg transition-all">
+                                Add Resource
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Action Functions
+        function switchTab(tab) {
+            state.activeTab = tab;
+            render();
+        }
+
+        function updateGoalProgress(id, progress) {
+            state.goals = state.goals.map(g => g.id === id ? { ...g, progress: parseInt(progress) } : g);
+            saveToStorage();
+            render();
+        }
+
+        function addTask() {
+            const input = document.getElementById('newTaskInput');
+            if (input && input.value.trim()) {
+                state.dailyTasks.push({
+                    id: Date.now(),
+                    text: input.value.trim(),
+                    done: false,
+                    date: todayDate
+                });
+                saveToStorage();
+                render();
+            }
+        }
+
+        function toggleTask(id) {
+            state.dailyTasks = state.dailyTasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+            saveToStorage();
+            render();
+        }
+
+        function deleteTask(id) {
+            state.dailyTasks = state.dailyTasks.filter(t => t.id !== id);
+            saveToStorage();
+            render();
+        }
+
+        function addApplication() {
+            const company = document.getElementById('appCompany').value.trim();
+            const type = document.getElementById('appType').value;
+            const deadline = document.getElementById('appDeadline').value;
+            const status = document.getElementById('appStatus').value;
+            const reminder = document.getElementById('appReminder').checked;
+
+            if (company && deadline) {
+                state.applications.push({
+                    id: Date.now(),
+                    company,
+                    type,
+                    deadline,
+                    status,
+                    reminder,
+                    notes: ''
+                });
+                saveToStorage();
+                render();
+            }
+        }
+
+        function deleteApplication(id) {
+            state.applications = state.applications.filter(a => a.id !== id);
+            saveToStorage();
+            render();
+        }
+
+        function updateNotes(field, value) {
+            state.dailyNotes[field] = value;
+            saveToStorage();
+        }
+
+        function openResourceModal() {
+            state.showResourceModal = true;
+            render();
+        }
+
+        function closeResourceModal() {
+            state.showResourceModal = false;
+            render();
+        }
+
+        function addResource() {
+            const name = document.getElementById('resourceName').value.trim();
+            const type = document.getElementById('resourceType').value;
+            const url = document.getElementById('resourceUrl').value.trim();
+            const deadline = document.getElementById('resourceDeadline').value;
+            const notes = document.getElementById('resourceNotes').value.trim();
+
+            if (name) {
+                state.resources.push({
+                    id: Date.now(),
+                    name,
+                    type,
+                    url,
+                    deadline,
+                    notes
+                });
+                saveToStorage();
+                closeResourceModal();
+            }
+        }
+
+        function deleteResource(id) {
+            state.resources = state.resources.filter(r => r.id !== id);
+            saveToStorage();
+            render();
+        }
+
+        function attachEventListeners() {
+            // Check if install banner should be shown
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                // Already installed
+            } else {
+                const banner = document.getElementById('installBanner');
+                if (banner && deferredPrompt) {
+                    banner.classList.remove('hidden');
+                }
+            }
+        }
+
+        // PWA Install
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            render();
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    deferredPrompt = null;
+                    render();
+                });
+            }
+        }
+
+        // Initialize
+        loadFromStorage();
+        render();
+    </script>
+</body>
+</html>
